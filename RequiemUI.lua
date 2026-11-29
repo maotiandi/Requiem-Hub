@@ -572,10 +572,7 @@ function RequiemUI:_createMinibar()
     local miniTitle = label(mini, self.Title, 13, Theme.Text, true)
     miniTitle.Position = UDim2.fromOffset(44, 8)
     miniTitle.Size = UDim2.new(1, -118, 0, 20)
-    create("UIGradient", {
-        Color = ColorSequence.new({ Theme.PurpleLight, Theme.GoldLight }),
-        Rotation = 0,
-    }, miniTitle)
+    gradient(miniTitle, { Theme.PurpleLight, Theme.GoldLight }, 0)
 
     local miniSub = label(mini, "REQUIEM PROTOCOL  ·  " .. string.upper(self.ToggleKey.Name), 8, Theme.Muted, false)
     miniSub.Position = UDim2.fromOffset(45, 29)
