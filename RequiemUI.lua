@@ -246,15 +246,15 @@ function RequiemUI.new(config)
         ZIndex = 10,
     }, gui)
     corner(root, 20)
-    local rootStroke = stroke(root, Theme.Purple, 0.3, 1.4)
+    local rootStroke = stroke(root, Theme.Purple, 0.25, 2)
     self.Root = root
 
     -- slow breathing edge glow
     task.spawn(function()
         while root.Parent and not self.Destroyed do
-            tween(rootStroke, 2.4, { Transparency = 0.62 })
+            tween(rootStroke, 2.4, { Transparency = 0.55 })
             task.wait(2.4)
-            tween(rootStroke, 2.4, { Transparency = 0.2 })
+            tween(rootStroke, 2.4, { Transparency = 0.15 })
             task.wait(2.4)
         end
     end)
@@ -459,21 +459,52 @@ end
 
 ----------------------------------------------------------------- minimized bar
 function RequiemUI:_createMinibar()
+    -- 外层容器：负责位置/缩放动画，光环与主体都在里面
+    local root = create("Frame", {
+        Name = "MinibarRoot",
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 0),
+        Size = UDim2.fromOffset(394, 86),
+        BackgroundTransparency = 1,
+        Visible = false,
+        ZIndex = 29,
+    }, self.Gui)
+    self.MinibarRoot = root
+    self.MinibarScale = create("UIScale", { Scale = 1 }, root)
+
+    -- 外圈光环
+    local aura = create("Frame", {
+        Name = "Aura",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Theme.Purple,
+        BackgroundTransparency = 0.9,
+        BorderSizePixel = 0,
+        ZIndex = 29,
+    }, root)
+    corner(aura, 26)
+    local auraStroke = stroke(aura, Theme.Purple, 0.55, 3)
+
+    task.spawn(function()
+        while aura.Parent and not self.Destroyed do
+            tween(auraStroke, 1.5, { Transparency = 0.25 })
+            task.wait(1.5)
+            tween(auraStroke, 1.5, { Transparency = 0.7 })
+            task.wait(1.5)
+        end
+    end)
+
     local mini = create("Frame", {
         Name = "Minibar",
-        AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, 16),
-        Size = UDim2.fromOffset(300, 56),
+        Position = UDim2.fromOffset(7, 7),
+        Size = UDim2.fromOffset(380, 72),
         BackgroundColor3 = Color3.fromRGB(16, 12, 22),
         BorderSizePixel = 0,
         ClipsDescendants = true,
-        Visible = false,
         ZIndex = 30,
-    }, self.Gui)
-    corner(mini, 16)
-    local miniStroke = stroke(mini, Theme.Purple, 0.2, 1.3)
+    }, root)
+    corner(mini, 18)
+    local miniStroke = stroke(mini, Theme.Purple, 0.15, 2.2)
     self.Minibar = mini
-    self.MinibarScale = create("UIScale", { Scale = 1 }, mini)
 
     create("UIGradient", {
         Color = ColorSequence.new({
@@ -486,8 +517,8 @@ function RequiemUI:_createMinibar()
 
     -- top hairline
     local hairline = create("Frame", {
-        Position = UDim2.new(0, 14, 0, 0),
-        Size = UDim2.new(1, -28, 0, 1),
+        Position = UDim2.new(0, 20, 0, 0),
+        Size = UDim2.new(1, -40, 0, 1),
         BackgroundColor3 = Theme.Purple,
         BorderSizePixel = 0,
         ZIndex = 31,
@@ -500,7 +531,7 @@ function RequiemUI:_createMinibar()
         }),
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.5, 0.15),
+            NumberSequenceKeypoint.new(0.5, 0.1),
             NumberSequenceKeypoint.new(1, 1),
         }),
     }, hairline)
@@ -508,9 +539,9 @@ function RequiemUI:_createMinibar()
     -- bottom sweeping light
     local sweep = create("Frame", {
         Position = UDim2.new(-0.3, 0, 1, -2),
-        Size = UDim2.new(0, 70, 0, 1),
+        Size = UDim2.new(0, 90, 0, 2),
         BackgroundColor3 = Theme.GoldLight,
-        BackgroundTransparency = 0.35,
+        BackgroundTransparency = 0.3,
         BorderSizePixel = 0,
         ZIndex = 31,
     }, mini)
@@ -532,20 +563,20 @@ function RequiemUI:_createMinibar()
 
     -- rotating diamond sigil
     local miniSigil = create("Frame", {
-        Position = UDim2.fromOffset(20, 21),
-        Size = UDim2.fromOffset(12, 12),
+        Position = UDim2.fromOffset(24, 29),
+        Size = UDim2.fromOffset(14, 14),
         BackgroundColor3 = Color3.fromRGB(30, 21, 39),
         BorderSizePixel = 0,
         Rotation = 45,
         ZIndex = 31,
     }, mini)
-    corner(miniSigil, 3)
-    stroke(miniSigil, Theme.Gold, 0.1, 1.2)
+    corner(miniSigil, 4)
+    stroke(miniSigil, Theme.Gold, 0.1, 1.5)
 
     local sigilDot = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(3, 3),
+        Size = UDim2.fromOffset(4, 4),
         BackgroundColor3 = Theme.GoldLight,
         BorderSizePixel = 0,
         ZIndex = 32,
@@ -562,84 +593,45 @@ function RequiemUI:_createMinibar()
     -- breathing border
     task.spawn(function()
         while mini.Parent and not self.Destroyed do
-            tween(miniStroke, 1.4, { Transparency = 0.65 })
+            tween(miniStroke, 1.4, { Transparency = 0.55 })
             task.wait(1.4)
-            tween(miniStroke, 1.4, { Transparency = 0.18 })
+            tween(miniStroke, 1.4, { Transparency = 0.1 })
             task.wait(1.4)
         end
     end)
 
-    local miniTitle = label(mini, self.Title, 13, Theme.Text, true)
-    miniTitle.Position = UDim2.fromOffset(44, 8)
-    miniTitle.Size = UDim2.new(1, -118, 0, 20)
+    local miniTitle = label(mini, self.Title, 15, Theme.Text, true)
+    miniTitle.Position = UDim2.fromOffset(52, 12)
+    miniTitle.Size = UDim2.new(1, -170, 0, 22)
     gradient(miniTitle, { Theme.PurpleLight, Theme.GoldLight }, 0)
 
-    local miniSub = label(mini, "REQUIEM PROTOCOL  ·  " .. string.upper(self.ToggleKey.Name), 8, Theme.Muted, false)
-    miniSub.Position = UDim2.fromOffset(45, 29)
-    miniSub.Size = UDim2.new(1, -119, 0, 14)
+    local miniSub = label(mini, "REQUIEM PROTOCOL  ·  " .. string.upper(self.ToggleKey.Name), 9, Theme.Muted, false)
+    miniSub.Position = UDim2.fromOffset(53, 38)
+    miniSub.Size = UDim2.new(1, -171, 0, 16)
 
     local restore = create("TextButton", {
         AutoButtonColor = false,
-        Text = "",
-        BackgroundColor3 = Color3.fromRGB(27, 21, 35),
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -46, 0.5, 0),
-        Size = UDim2.fromOffset(28, 28),
-    }, mini)
-    corner(restore, 9)
-    local restoreStroke = stroke(restore, Theme.Border, 0.3)
-    local windowIcon = create("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(11, 9),
-        BackgroundTransparency = 1,
-    }, restore)
-    local windowIconStroke = stroke(windowIcon, Theme.Muted, 0.1, 1.3)
-    corner(windowIcon, 3)
-    local windowIconBar = create("Frame", {
-        Size = UDim2.new(1, 0, 0, 2),
-        BackgroundColor3 = Theme.Muted,
-        BorderSizePixel = 0,
-    }, windowIcon)
-    restore.MouseEnter:Connect(function()
-        tween(restore, 0.15, { BackgroundColor3 = Color3.fromRGB(59, 43, 73) })
-        tween(restoreStroke, 0.15, { Transparency = 0.8 })
-        tween(windowIconStroke, 0.15, { Color = Theme.GoldLight, Transparency = 0 })
-        tween(windowIconBar, 0.15, { BackgroundColor3 = Theme.GoldLight })
-    end)
-    restore.MouseLeave:Connect(function()
-        tween(restore, 0.15, { BackgroundColor3 = Color3.fromRGB(27, 21, 35) })
-        tween(restoreStroke, 0.15, { Transparency = 0.3 })
-        tween(windowIconStroke, 0.15, { Color = Theme.Muted, Transparency = 0.1 })
-        tween(windowIconBar, 0.15, { BackgroundColor3 = Theme.Muted })
-    end)
-    restore.MouseButton1Click:Connect(function()
-        self:Restore()
-    end)
-
-    local miniClose = create("TextButton", {
-        AutoButtonColor = false,
-        Text = "×",
-        TextColor3 = Theme.Muted,
-        TextSize = 17,
+        Text = "展开",
+        TextColor3 = Theme.GoldLight,
+        TextSize = 12,
         Font = FONT_BOLD,
         BackgroundColor3 = Color3.fromRGB(27, 21, 35),
         AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -12, 0.5, 0),
-        Size = UDim2.fromOffset(28, 28),
+        Position = UDim2.new(1, -22, 0.5, 0),
+        Size = UDim2.fromOffset(84, 32),
     }, mini)
-    corner(miniClose, 9)
-    local closeStroke = stroke(miniClose, Theme.Border, 0.3)
-    miniClose.MouseEnter:Connect(function()
-        tween(miniClose, 0.15, { BackgroundColor3 = Color3.fromRGB(104, 43, 53), TextColor3 = Color3.fromRGB(245, 230, 232) })
-        tween(closeStroke, 0.15, { Transparency = 0.8 })
+    corner(restore, 10)
+    local restoreStroke = stroke(restore, Theme.Purple, 0.4, 1.2)
+    restore.MouseEnter:Connect(function()
+        tween(restore, 0.15, { BackgroundColor3 = Color3.fromRGB(59, 43, 73), TextColor3 = Color3.fromRGB(245, 240, 250) })
+        tween(restoreStroke, 0.15, { Transparency = 0.1 })
     end)
-    miniClose.MouseLeave:Connect(function()
-        tween(miniClose, 0.15, { BackgroundColor3 = Color3.fromRGB(27, 21, 35), TextColor3 = Theme.Muted })
-        tween(closeStroke, 0.15, { Transparency = 0.3 })
+    restore.MouseLeave:Connect(function()
+        tween(restore, 0.15, { BackgroundColor3 = Color3.fromRGB(27, 21, 35), TextColor3 = Theme.GoldLight })
+        tween(restoreStroke, 0.15, { Transparency = 0.4 })
     end)
-    miniClose.MouseButton1Click:Connect(function()
-        self:Hide()
+    restore.MouseButton1Click:Connect(function()
+        self:Restore()
     end)
 end
 
@@ -1104,14 +1096,14 @@ function RequiemUI:Minimize()
     end)
 
     -- 顶部悬浮条弹出（带缩放回弹）
-    local mini = self.Minibar
+    local mini = self.MinibarRoot
     local baseScale = self.MinibarBaseScale or self.MinibarScale.Scale
     mini.Visible = true
-    mini.Position = UDim2.new(0.5, 0, 0, -40)
+    mini.Position = UDim2.new(0.5, 0, 0, -56)
     self.MinibarScale.Scale = baseScale * 0.7
     task.delay(0.1, function()
         if self.Minimized then
-            tween(mini, 0.42, { Position = UDim2.new(0.5, 0, 0, 16) }, Enum.EasingStyle.Back)
+            tween(mini, 0.42, { Position = UDim2.new(0.5, 0, 0, 0) }, Enum.EasingStyle.Back)
             tween(self.MinibarScale, 0.42, { Scale = baseScale }, Enum.EasingStyle.Back)
         end
     end)
@@ -1124,14 +1116,14 @@ function RequiemUI:Restore()
     self.Minimized = false
 
     -- 悬浮条缩回并上移
-    local mini = self.Minibar
+    local mini = self.MinibarRoot
     local baseScale = self.MinibarBaseScale or self.MinibarScale.Scale
-    tween(mini, 0.24, { Position = UDim2.new(0.5, 0, 0, -46) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+    tween(mini, 0.24, { Position = UDim2.new(0.5, 0, 0, -62) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
     tween(self.MinibarScale, 0.24, { Scale = baseScale * 0.65 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
     task.delay(0.26, function()
         if not self.Minimized then
             mini.Visible = false
-            mini.Position = UDim2.new(0.5, 0, 0, 16)
+            mini.Position = UDim2.new(0.5, 0, 0, 0)
             self.MinibarScale.Scale = baseScale
         end
     end)
@@ -1156,8 +1148,8 @@ function RequiemUI:Hide()
     local position = self.RootPosition or self.Root.Position
     self.Hidden = true
     self.Minimized = false
-    if self.Minibar then
-        self.Minibar.Visible = false
+    if self.MinibarRoot then
+        self.MinibarRoot.Visible = false
     end
 
     -- 关闭时同样收缩飞向顶部
