@@ -16,6 +16,7 @@
         local Window = UI:CreateWindow()
         local Tab = Window:CreateTab("General")
         Tab:CreateButton({ Name = "Test", Callback = function() print("Clicked") end })
+        API:https://raw.githubusercontent.com/maotiandi/Requiem-Hub/refs/heads/RequiemUI/RequiemUI.lua
 ]]
 
 local RequiemUI = {}
@@ -827,21 +828,6 @@ function RequiemUI:_showLoading()
         end
     end)
 
-    -- flicker once the letters are in
-    task.spawn(function()
-        task.wait(1.05)
-        if not titleHolder.Parent then
-            return
-        end
-        tween(titleHolder, 0.05, { GroupTransparency = 0.45 })
-        task.wait(0.07)
-        tween(titleHolder, 0.06, { GroupTransparency = 0 })
-        task.wait(0.1)
-        tween(titleHolder, 0.05, { GroupTransparency = 0.35 })
-        task.wait(0.07)
-        tween(titleHolder, 0.12, { GroupTransparency = 0 })
-    end)
-
     local spacedSubtitle = string.gsub(string.upper(self.Subtitle), ".", "%0 ")
     local sub = create("TextLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -985,22 +971,21 @@ function RequiemUI:_showLoading()
             BackgroundColor3 = Color3.fromRGB(196, 172, 240),
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
-            ZIndex = 90,
-        }, overlay)
-        corner(flash, 12)
-        tween(flash, 0.1, { BackgroundTransparency = 0.55 })
+            ZIndex = 100,
+        }, self.Gui)
+        tween(flash, 0.1, { BackgroundTransparency = 0.45 })
         task.wait(0.13)
-        tween(flash, 0.45, { BackgroundTransparency = 1 })
 
         root.Size = UDim2.fromOffset(610, 404)
         tween(root, 0.6, { Size = self.BaseSize }, Enum.EasingStyle.Quint)
 
-        task.wait(0.1)
-        tween(overlay, 0.5, { GroupTransparency = 1 }, Enum.EasingStyle.Quad)
-        task.wait(0.55)
         if overlay.Parent then
             overlay:Destroy()
         end
+
+        tween(flash, 0.55, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
+        task.wait(0.6)
+        flash:Destroy()
     end)
 end
 
@@ -1012,13 +997,11 @@ function RequiemUI:Minimize()
     self.Minimized = true
     local size = self.Root.Size
     tween(self.Root, 0.26, {
-        GroupTransparency = 1,
         Size = UDim2.fromOffset(math.floor(size.X.Offset * 0.88), math.floor(size.Y.Offset * 0.88)),
     }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
     task.delay(0.28, function()
         if self.Minimized then
             self.Root.Visible = false
-            self.Root.GroupTransparency = 0
             self.Root.Size = size
         end
     end)
@@ -1026,9 +1009,8 @@ function RequiemUI:Minimize()
     local mini = self.Minibar
     local target = mini.Position
     mini.Visible = true
-    mini.GroupTransparency = 1
     mini.Position = UDim2.new(target.X.Scale, target.X.Offset, target.Y.Scale, target.Y.Offset + 10)
-    tween(mini, 0.3, { GroupTransparency = 0, Position = target }, Enum.EasingStyle.Quint)
+    tween(mini, 0.3, { Position = target }, Enum.EasingStyle.Quint)
 end
 
 function RequiemUI:Restore()
@@ -1036,21 +1018,14 @@ function RequiemUI:Restore()
         return
     end
     self.Minimized = false
-    tween(self.Minibar, 0.2, { GroupTransparency = 1 })
-    task.delay(0.22, function()
-        if not self.Minimized then
-            self.Minibar.Visible = false
-        end
-    end)
+    self.Minibar.Visible = false
 
     self.Root.Visible = true
-    self.Root.GroupTransparency = 1
     self.Root.Size = UDim2.fromOffset(
         math.floor(self.BaseSize.X.Offset * 0.9),
         math.floor(self.BaseSize.Y.Offset * 0.9)
     )
     tween(self.Root, 0.34, {
-        GroupTransparency = 0,
         Size = self.BaseSize,
     }, Enum.EasingStyle.Back)
 end
@@ -1067,13 +1042,11 @@ function RequiemUI:Hide()
 
     local size = self.Root.Size
     tween(self.Root, 0.22, {
-        GroupTransparency = 1,
         Size = UDim2.fromOffset(math.floor(size.X.Offset * 0.9), math.floor(size.Y.Offset * 0.9)),
     }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
     task.delay(0.24, function()
         if self.Hidden then
             self.Root.Visible = false
-            self.Root.GroupTransparency = 0
             self.Root.Size = size
         end
     end)
@@ -1085,13 +1058,11 @@ function RequiemUI:Show()
     end
     self.Hidden = false
     self.Root.Visible = true
-    self.Root.GroupTransparency = 1
     self.Root.Size = UDim2.fromOffset(
         math.floor(self.BaseSize.X.Offset * 0.9),
         math.floor(self.BaseSize.Y.Offset * 0.9)
     )
     tween(self.Root, 0.32, {
-        GroupTransparency = 0,
         Size = self.BaseSize,
     }, Enum.EasingStyle.Back)
 end
@@ -1181,8 +1152,6 @@ function RequiemUI:CreateTab(name)
             end
         end
         page.Visible = true
-        page.GroupTransparency = 0.6
-        tween(page, 0.2, { GroupTransparency = 0 })
         paint(true)
     end
     tabButton.MouseButton1Click:Connect(select)
