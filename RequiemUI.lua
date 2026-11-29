@@ -24,6 +24,7 @@ RequiemUI.__index = RequiemUI
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
@@ -80,8 +81,17 @@ local function tween(object, duration, properties, style, direction)
 end
 
 local function gradient(parent, colors, rotation)
+    local keypoints = {}
+    local count = #colors
+    for index, color in ipairs(colors) do
+        local position = 0
+        if count > 1 then
+            position = (index - 1) / (count - 1)
+        end
+        keypoints[index] = ColorSequenceKeypoint.new(position, color)
+    end
     return create("UIGradient", {
-        Color = ColorSequence.new(colors),
+        Color = ColorSequence.new(keypoints),
         Rotation = rotation or 0,
     }, parent)
 end
@@ -220,7 +230,7 @@ function RequiemUI.new(config)
     local gui = create("ScreenGui", {
         Name = "RequiemUI",
         ResetOnSpawn = false,
-        IgnoreGuiInset = true,
+        IgnoreGuiInset = false,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
     }, PlayerGui)
     self.Gui = gui
@@ -238,6 +248,10 @@ function RequiemUI.new(config)
     corner(root, 12)
     stroke(root, Theme.Purple, 0.3, 1.4)
     self.Root = root
+
+    -- scales the whole window down on small / mobile screens
+    local uiScale = create("UIScale", { Scale = 1 }, root)
+    self.UIScale = uiScale
 
     ---------------------------------------------------------------- top bar
     local top = create("Frame", {
@@ -389,6 +403,28 @@ function RequiemUI.new(config)
 
     self:_createMinibar()
 
+    local function updateScale()
+        local camera = workspace.CurrentCamera
+        local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+        local inset = GuiService:GetGuiInset()
+        local usableWidth = viewport.X - inset.X
+        local usableHeight = viewport.Y - inset.Y
+        local scale = math.min(
+            1,
+            (usableWidth - 48) / self.BaseSize.X.Offset,
+            (usableHeight - 48) / self.BaseSize.Y.Offset
+        )
+        scale = math.max(scale, 0.5)
+        uiScale.Scale = scale
+        if self.MinibarScale then
+            self.MinibarScale.Scale = scale
+        end
+    end
+    updateScale()
+    if workspace.CurrentCamera then
+        self.ViewportConnection = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+    end
+
     if self.Loading then
         self:_showLoading()
     end
@@ -410,6 +446,7 @@ function RequiemUI:_createMinibar()
     corner(mini, 12)
     stroke(mini, Theme.Purple, 0.25, 1.2)
     self.Minibar = mini
+    self.MinibarScale = create("UIScale", { Scale = 1 }, mini)
 
     create("UIGradient", {
         Color = ColorSequence.new({
@@ -748,10 +785,7 @@ function RequiemUI:_showLoading()
             TextTransparency = 1,
             ZIndex = 65,
         }, titleHolder)
-        create("UIGradient", {
-            Color = ColorSequence.new({ Theme.PurpleLight, Theme.GoldLight }),
-            Rotation = 90,
-        }, letter)
+        gradient(letter, { Theme.PurpleLight, Theme.GoldLight }, 90)
         task.spawn(function()
             task.wait(0.12 + i * 0.05)
             if letter.Parent then
@@ -1241,7 +1275,7 @@ function RequiemUI:CreateTab(name)
         track.MouseButton1Click:Connect(function()
             set(not state)
         end)
-        return { Set = set, Get = function() return state end }
+        return { Set = function(_, value) set(value) end, Get = function() return state end }
     end
 
     function tab:CreateSlider(options)
@@ -1308,7 +1342,7 @@ function RequiemUI:CreateTab(name)
                 dragging = false
             end
         end)
-        return { Set = set, Get = function() return value end }
+        return { Set = function(_, value) set(value) end, Get = function() return value end }
     end
 
     function tab:CreateDropdown(options)
@@ -1492,6 +1526,10 @@ function RequiemUI:Destroy()
         return
     end
     self.Destroyed = true
+    if self.ViewportConnection then
+        self.ViewportConnection:Disconnect()
+        self.ViewportConnection = nil
+    end
     if self.Gui then
         self.Gui:Destroy()
     end
