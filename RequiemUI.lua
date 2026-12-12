@@ -120,8 +120,8 @@ end
 
 local function iconButton(parent, glyph, size, accent)
     local b = create("TextButton", {
-        AutoButtonColor = false, Text = glyph or "", TextColor3 = C.muted, TextSize = 17, Font = FONT_BOLD,
-        BackgroundColor3 = Color3.fromRGB(31, 23, 43), Size = size or UDim2.fromOffset(32, 28), BorderSizePixel = 0,
+        AutoButtonColor = false, Text = glyph or "", TextColor3 = C.muted, TextSize = 18, Font = FONT_BLACK,
+        BackgroundColor3 = Color3.fromRGB(31, 23, 43), Size = size or UDim2.fromOffset(32, 30), BorderSizePixel = 0,
     }, parent)
     corner(b, 10)
     local s = stroke(b, C.border, 0.3, 1)
@@ -295,8 +295,9 @@ function RequiemUI.new(config)
     }, controls)
     local minBtn = iconButton(controls, "—", UDim2.fromOffset(32, 30), C.purple)
     minBtn.MouseButton1Click:Connect(function() self:Minimize() end)
-    local closeBtn = iconButton(controls, "✘", UDim2.fromOffset(32, 30), C.blood)
-    closeBtn.TextSize = 14
+    
+    local closeBtn = iconButton(controls, "×", UDim2.fromOffset(32, 30), C.blood)
+    closeBtn.TextSize = 22
     closeBtn.MouseButton1Click:Connect(function() self:Hide() end)
 
     local accent = create("Frame", {
@@ -486,7 +487,7 @@ function RequiemUI:_createMinibar()
     mt.Size = UDim2.new(1, -86, 0, 24)
     mt.ZIndex = 43
     gradient(mt, { C.purpleLight, C.text, C.bloodLight }, 0)
-    local ms = label(mini, string.upper(self.ToggleKey.Name) .. "  ·  协议后台运行中", 10, C.muted, true)
+    local ms = label(mini, string.upper(self.ToggleKey.Name) .. "  ·  点击或拖动此处恢复窗口", 10, C.muted, true)
     ms.Position = UDim2.fromOffset(67, 36)
     ms.Size = UDim2.new(1, -87, 0, 16)
     ms.ZIndex = 43
