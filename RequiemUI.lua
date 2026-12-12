@@ -97,7 +97,7 @@ local function button(parent, text, size, primary)
         TextSize = 14, Font = FONT_BOLD, BackgroundColor3 = primary and Color3.fromRGB(58, 30, 92) or Color3.fromRGB(27, 20, 39),
         Size = size or UDim2.new(1, 0, 0, 40), BorderSizePixel = 0,
     }, parent)
-    corner(b, 10)
+    corner(b, 12)
     local s = stroke(b, primary and C.purple or C.border, primary and 0.25 or 0.45, primary and 1.2 or 1)
     if primary then
         create("UIGradient", {
@@ -123,7 +123,7 @@ local function iconButton(parent, glyph, size, accent)
         AutoButtonColor = false, Text = glyph or "", TextColor3 = C.muted, TextSize = 17, Font = FONT_BOLD,
         BackgroundColor3 = Color3.fromRGB(31, 23, 43), Size = size or UDim2.fromOffset(32, 28), BorderSizePixel = 0,
     }, parent)
-    corner(b, 8)
+    corner(b, 10)
     local s = stroke(b, C.border, 0.3, 1)
     b.MouseEnter:Connect(function()
         tween(b, 0.15, { BackgroundColor3 = C.hover, TextColor3 = Color3.fromRGB(255, 246, 255) })
@@ -138,7 +138,7 @@ end
 
 local function row(parent, h)
     local r = create("Frame", { BackgroundColor3 = C.surface, Size = UDim2.new(1, 0, 0, h or 46), BorderSizePixel = 0 }, parent)
-    corner(r, 10)
+    corner(r, 12)
     gradient(r, { Color3.fromRGB(24, 18, 34), Color3.fromRGB(16, 12, 23) }, 12)
     stroke(r, C.border, 0.55, 1)
     return r
@@ -155,28 +155,40 @@ local function list(o, gap)
     create("UIListLayout", { Padding = UDim.new(0, gap or 8), SortOrder = Enum.SortOrder.LayoutOrder }, o)
 end
 
-local function draggable(handle, target)
-    local dragging, startPos, startAbs, startSize
+local function draggable(handle, target, onRelease, onStart)
+    local dragging = false
+    local startPos
+    local startTargetPos
+    local hasMoved = false
+    
     handle.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             startPos = input.Position
-            startAbs = target.AbsolutePosition
-            startSize = target.AbsoluteSize
+            startTargetPos = target.Position
+            hasMoved = false
+            if onStart then onStart() end
+            
+            local conn
+            conn = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    conn:Disconnect()
+                    if not hasMoved and onRelease then
+                        onRelease()
+                    end
+                end
+            end)
         end
     end)
-    handle.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = false
-        end
-    end)
+    
     InputService.InputChanged:Connect(function(input)
         if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-            local d = input.Position - startPos
-            local x = math.clamp(startAbs.X + d.X, 8, math.max(vp.X - startSize.X - 8, 8))
-            local y = math.clamp(startAbs.Y + d.Y, 8, math.max(vp.Y - startSize.Y - 8, 8))
-            target.Position = UDim2.new(0, x + startSize.X * 0.5, 0, y)
+            local delta = input.Position - startPos
+            if math.abs(delta.X) > 3 or math.abs(delta.Y) > 3 then
+                hasMoved = true
+            end
+            target.Position = UDim2.new(startTargetPos.X.Scale, startTargetPos.X.Offset + delta.X, startTargetPos.Y.Scale, startTargetPos.Y.Offset + delta.Y)
         end
     end)
 end
@@ -209,7 +221,7 @@ function RequiemUI.new(config)
         Name = "Root", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, self.TopOffset),
         Size = self.BaseSize, BackgroundColor3 = C.bg, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 10,
     }, gui)
-    corner(root, 18)
+    corner(root, 24)
     local rootStroke = stroke(root, C.purple, 0.25, 1.5)
     create("UIGradient", {
         Color = ColorSequence.new({
@@ -241,46 +253,14 @@ function RequiemUI.new(config)
     gradient(top, { Color3.fromRGB(30, 21, 44), Color3.fromRGB(19, 13, 29), Color3.fromRGB(24, 12, 24) }, 0)
     create("Frame", { Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.87, BorderSizePixel = 0, ZIndex = 6 }, top)
 
-    local logo = create("Frame", {
-        Position = UDim2.fromOffset(22, 22), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = C.surface2,
-        BorderSizePixel = 0, Rotation = 45, ZIndex = 6,
+    local dragArea = create("TextButton", {
+        BackgroundTransparency = 1, Size = UDim2.new(1, -120, 1, 0),
+        Text = "", AutoButtonColor = false, ZIndex = 3,
     }, top)
-    corner(logo, 7)
-    gradient(logo, { Color3.fromRGB(52, 31, 80), Color3.fromRGB(21, 13, 32) }, 135)
-    local logoStroke = stroke(logo, C.purple, 0.1, 1.5)
-    create("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.purpleLight), ColorSequenceKeypoint.new(1, C.blood) }) }, logoStroke)
-    local logoCore = create("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(9, 9),
-        BackgroundColor3 = C.purpleLight, BorderSizePixel = 0, ZIndex = 7,
-    }, logo)
-    corner(logoCore, 2)
-    gradient(logoCore, { C.purpleLight, C.bloodLight })
-    task.spawn(function()
-        while logo.Parent and not self.Destroyed do
-            tween(logoStroke, 1.8, { Transparency = 0.6 })
-            task.wait(1.8)
-            tween(logoStroke, 1.8, { Transparency = 0.1 })
-            task.wait(1.8)
-        end
-    end)
-
-    local title = create("TextLabel", {
-        BackgroundTransparency = 1, Position = UDim2.fromOffset(62, 11), Size = UDim2.new(1, -270, 0, 28),
-        Text = self.Title, TextColor3 = C.text, TextSize = 22, Font = FONT_BOLD,
-        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, BorderSizePixel = 0, ZIndex = 6,
-    }, top)
-    gradient(title, { C.purpleLight, Color3.fromRGB(247, 240, 255), C.bloodLight }, 0)
-    stroke(title, C.purple, 0.82, 2)
-    self.TitleLabel = title
-
-    local subtitle = create("TextLabel", {
-        BackgroundTransparency = 1, Position = UDim2.fromOffset(63, 40), Size = UDim2.new(1, -270, 0, 16),
-        Text = string.upper(self.Subtitle), TextColor3 = C.dim, TextSize = 10, Font = FONT_BOLD,
-        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, BorderSizePixel = 0, ZIndex = 6,
-    }, top)
+    draggable(dragArea, root, nil, function() self.UserMoved = true end)
 
     local chip = create("Frame", {
-        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -120, 0.5, 0), Size = UDim2.fromOffset(74, 22),
+        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 22, 0.5, 0), Size = UDim2.fromOffset(74, 22),
         BackgroundColor3 = Color3.fromRGB(22, 14, 26), BorderSizePixel = 0, ZIndex = 6,
     }, top)
     corner(chip, 11)
@@ -315,7 +295,7 @@ function RequiemUI.new(config)
     }, controls)
     local minBtn = iconButton(controls, "—", UDim2.fromOffset(32, 30), C.purple)
     minBtn.MouseButton1Click:Connect(function() self:Minimize() end)
-    local closeBtn = iconButton(controls, "✕", UDim2.fromOffset(32, 30), C.blood)
+    local closeBtn = iconButton(controls, "✘", UDim2.fromOffset(32, 30), C.blood)
     closeBtn.TextSize = 14
     closeBtn.MouseButton1Click:Connect(function() self:Hide() end)
 
@@ -345,43 +325,13 @@ function RequiemUI.new(config)
     caption.ZIndex = 5
 
     local sidebar = create("ScrollingFrame", {
-        Name = "Sidebar", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 1, -82),
+        Name = "Sidebar", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 1, -28),
         BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
         ScrollBarImageColor3 = C.purple, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 5,
     }, sideWrap)
     padding(sidebar, 12, 10, 4, 8)
     list(sidebar, 7)
     self.Sidebar = sidebar
-
-    local footer = create("Frame", {
-        AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0),
-        Size = UDim2.new(1, 0, 0, 54), BackgroundTransparency = 1, ZIndex = 5,
-    }, sideWrap)
-    local fl = create("Frame", {
-        Size = UDim2.new(1, -24, 0, 1), Position = UDim2.fromOffset(12, 0),
-        BackgroundColor3 = C.purple, BackgroundTransparency = 0.72, BorderSizePixel = 0, ZIndex = 6,
-    }, footer)
-    gradient(fl, { C.purple, C.blood }, 0, NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) }))
-    local nd = create("Frame", {
-        Position = UDim2.fromOffset(16, 13), Size = UDim2.fromOffset(5, 5),
-        BackgroundColor3 = C.blood, BorderSizePixel = 0, ZIndex = 6,
-    }, footer)
-    corner(nd, 5)
-    stroke(nd, C.bloodLight, 0.35, 2)
-    local nl = label(footer, "NODE 01  ·  SECURE", 8, C.dim, true)
-    nl.Position = UDim2.fromOffset(28, 6)
-    nl.Size = UDim2.new(1, -36, 0, 20)
-    nl.ZIndex = 6
-    local keyChip = create("Frame", {
-        Position = UDim2.fromOffset(12, 31), Size = UDim2.new(1, -24, 0, 18),
-        BackgroundColor3 = Color3.fromRGB(24, 16, 32), BorderSizePixel = 0, ZIndex = 6,
-    }, footer)
-    corner(keyChip, 6)
-    stroke(keyChip, C.purple, 0.68, 1)
-    local kt = label(keyChip, string.upper(self.ToggleKey.Name) .. "  ·  呼出 / 隐藏", 8, C.muted, true)
-    kt.Size = UDim2.fromScale(1, 1)
-    kt.TextXAlignment = Enum.TextXAlignment.Center
-    kt.ZIndex = 7
 
     local content = create("Frame", {
         Name = "Content", Position = UDim2.fromOffset(172, 72), Size = UDim2.new(1, -172, 1, -72),
@@ -429,12 +379,6 @@ function RequiemUI.new(config)
         self.ViewportConnection = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
     end
 
-    draggable(top, root)
-    top.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            self.UserMoved = true
-        end
-    end)
     self.InputConnection = InputService.InputBegan:Connect(function(input, processed)
         if not processed and input.KeyCode == self.ToggleKey and not self.Destroyed then
             self:Toggle()
@@ -471,7 +415,6 @@ function RequiemUI:_playIntro()
     tween(self.Root, 0.62, { Position = UDim2.new(0.5, 0, 0, self.TopOffset), Rotation = 0 }, Enum.EasingStyle.Back)
 end
 
--- 最小化悬浮条
 function RequiemUI:_createMinibar()
     local root = create("Frame", {
         Name = "MinibarRoot", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, self.TopOffset),
@@ -484,7 +427,7 @@ function RequiemUI:_createMinibar()
         Position = UDim2.fromOffset(-2, -2), Size = UDim2.new(1, 4, 1, 4),
         BackgroundTransparency = 1, ZIndex = 40,
     }, root)
-    corner(aura, 25)
+    corner(aura, 26)
     local auraStroke = stroke(aura, C.blood, 0.55, 2)
     create("UIGradient", {
         Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.bloodLight), ColorSequenceKeypoint.new(0.5, C.purple), ColorSequenceKeypoint.new(1, C.blood) }),
@@ -494,9 +437,20 @@ function RequiemUI:_createMinibar()
         Position = UDim2.fromOffset(8, 7), Size = UDim2.fromOffset(414, 70),
         BackgroundColor3 = Color3.fromRGB(15, 10, 21), BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 41,
     }, root)
-    corner(mini, 19)
+    corner(mini, 24)
     gradient(mini, { Color3.fromRGB(28, 19, 40), Color3.fromRGB(12, 9, 18), Color3.fromRGB(31, 12, 24) }, 40)
     local miniStroke = stroke(mini, C.purple, 0.2, 1.4)
+    
+    local dragHitbox = create("TextButton", {
+        BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "",
+        AutoButtonColor = false, ZIndex = 44,
+    }, mini)
+    draggable(dragHitbox, root, function()
+        if self.Minimized then self:Restore() end
+    end, function()
+        self.UserMoved = true
+    end)
+
     local hair = create("Frame", {
         Position = UDim2.new(0, 22, 0, 0), Size = UDim2.new(1, -44, 0, 1),
         BackgroundColor3 = C.purple, BorderSizePixel = 0, ZIndex = 42,
@@ -516,7 +470,7 @@ function RequiemUI:_createMinibar()
         AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(40, 35), Size = UDim2.fromOffset(34, 34),
         BackgroundColor3 = Color3.fromRGB(30, 18, 42), BorderSizePixel = 0, Rotation = 45, ZIndex = 42,
     }, mini)
-    corner(sigil, 7)
+    corner(sigil, 8)
     gradient(sigil, { Color3.fromRGB(50, 29, 76), Color3.fromRGB(20, 11, 28) }, 135)
     local sigilStroke = stroke(sigil, C.purpleLight, 0.15, 1.3)
     local core = create("Frame", {
@@ -529,12 +483,12 @@ function RequiemUI:_createMinibar()
 
     local mt = label(mini, self.Title, 17, C.text, true)
     mt.Position = UDim2.fromOffset(66, 11)
-    mt.Size = UDim2.new(1, -220, 0, 24)
+    mt.Size = UDim2.new(1, -86, 0, 24)
     mt.ZIndex = 43
     gradient(mt, { C.purpleLight, C.text, C.bloodLight }, 0)
     local ms = label(mini, string.upper(self.ToggleKey.Name) .. "  ·  协议后台运行中", 10, C.muted, true)
     ms.Position = UDim2.fromOffset(67, 36)
-    ms.Size = UDim2.new(1, -221, 0, 16)
+    ms.Size = UDim2.new(1, -87, 0, 16)
     ms.ZIndex = 43
     local live = create("Frame", {
         Position = UDim2.fromOffset(269, 39), Size = UDim2.fromOffset(5, 5),
@@ -542,20 +496,6 @@ function RequiemUI:_createMinibar()
     }, mini)
     corner(live, 5)
     stroke(live, C.bloodLight, 0.2, 2)
-
-    local restore = button(mini, "展 开", UDim2.fromOffset(88, 34), true)
-    restore.AnchorPoint = Vector2.new(1, 0.5)
-    restore.Position = UDim2.new(1, -48, 0.5, 0)
-    restore.TextSize = 13
-    restore.ZIndex = 43
-    restore.MouseButton1Click:Connect(function() self:Restore() end)
-
-    local closeMini = iconButton(mini, "✕", UDim2.fromOffset(26, 26), C.blood)
-    closeMini.AnchorPoint = Vector2.new(1, 0.5)
-    closeMini.Position = UDim2.new(1, -14, 0.5, 0)
-    closeMini.TextSize = 12
-    closeMini.ZIndex = 43
-    closeMini.MouseButton1Click:Connect(function() self:Hide() end)
 
     task.spawn(function()
         while aura.Parent and not self.Destroyed do
@@ -636,24 +576,26 @@ function RequiemUI:Minimize()
     self.Minimized = true
     self.SavedPosition = self.UserMoved and self.Root.Position or UDim2.new(0.5, 0, 0, self.TopOffset)
     self:_burst(C.blood)
-    tween(self.Root, 0.36, { Position = UDim2.new(0.5, 0, 0, self.TopOffset + 10), Rotation = 1.4 }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-    tween(self.UIScale, 0.36, { Scale = self.CurrentScale * 0.045 }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-    task.delay(0.38, function()
+    tween(self.Root, 0.45, { Position = UDim2.new(0.5, 0, 0, self.TopOffset + 30), Rotation = 8, Size = UDim2.fromOffset(100, 50) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+    tween(self.UIScale, 0.45, { Scale = self.CurrentScale * 0.05 }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+    task.delay(0.46, function()
         if self.Minimized then
             self.Root.Visible = false
             self.Root.Rotation = 0
+            self.Root.Size = self.BaseSize
             self.Root.Position = self.SavedPosition
             self.UIScale.Scale = self.CurrentScale
         end
     end)
     local mini = self.MinibarRoot
     mini.Visible = true
-    mini.Position = UDim2.new(0.5, 0, 0, self.TopOffset - 76)
-    self.MinibarScale.Scale = self.CurrentScale * 0.8
+    mini.Position = UDim2.new(0.5, 0, 0, self.TopOffset - 100)
+    mini.Rotation = -10
+    self.MinibarScale.Scale = self.CurrentScale * 0.5
     task.delay(0.1, function()
         if self.Minimized then
-            tween(mini, 0.5, { Position = UDim2.new(0.5, 0, 0, self.TopOffset) }, Enum.EasingStyle.Back)
-            tween(self.MinibarScale, 0.5, { Scale = self.CurrentScale }, Enum.EasingStyle.Back)
+            tween(mini, 0.6, { Position = UDim2.new(0.5, 0, 0, self.TopOffset), Rotation = 0 }, Enum.EasingStyle.Back)
+            tween(self.MinibarScale, 0.6, { Scale = self.CurrentScale }, Enum.EasingStyle.Back)
         end
     end)
 end
@@ -662,24 +604,25 @@ function RequiemUI:Restore()
     if self.Destroyed or self.Hidden then return end
     self.Minimized = false
     local mini, base = self.MinibarRoot, self.CurrentScale
-    tween(mini, 0.28, { Position = UDim2.new(0.5, 0, 0, self.TopOffset - 84) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-    tween(self.MinibarScale, 0.28, { Scale = base * 0.7 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+    tween(mini, 0.3, { Position = UDim2.new(0.5, 0, 0, self.TopOffset - 120), Rotation = 15 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+    tween(self.MinibarScale, 0.3, { Scale = base * 0.2 }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
     task.delay(0.3, function()
         if not self.Minimized and self.MinibarRoot then
             mini.Visible = false
+            mini.Rotation = 0
             mini.Position = UDim2.new(0.5, 0, 0, self.TopOffset)
             self.MinibarScale.Scale = base
         end
     end)
     self:_burst(C.purple)
     self.Root.Visible = true
-    self.Root.Position = UDim2.new(0.5, 0, 0, self.TopOffset - 12)
-    self.Root.Rotation = -1.6
+    self.Root.Position = UDim2.new(0.5, 0, 0, self.TopOffset - 50)
+    self.Root.Rotation = -5
     self.UIScale.Scale = base * 0.05
     task.delay(0.05, function()
         if not self.Minimized and not self.Hidden then
-            tween(self.Root, 0.56, { Position = self.SavedPosition or UDim2.new(0.5, 0, 0, self.TopOffset), Rotation = 0 }, Enum.EasingStyle.Back)
-            tween(self.UIScale, 0.56, { Scale = base }, Enum.EasingStyle.Back)
+            tween(self.Root, 0.65, { Position = self.SavedPosition or UDim2.new(0.5, 0, 0, self.TopOffset), Rotation = 0 }, Enum.EasingStyle.Back)
+            tween(self.UIScale, 0.65, { Scale = base }, Enum.EasingStyle.Back)
         end
     end)
 end
@@ -691,11 +634,12 @@ function RequiemUI:Hide()
         self.Hidden = true
         self.Minimized = false
         local mini = self.MinibarRoot
-        tween(mini, 0.26, { Position = UDim2.new(0.5, 0, 0, self.TopOffset - 84) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+        tween(mini, 0.26, { Position = UDim2.new(0.5, 0, 0, self.TopOffset - 84), Rotation = 10 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
         tween(self.MinibarScale, 0.26, { Scale = self.CurrentScale * 0.65 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
         task.delay(0.28, function()
             if self.Hidden then
                 mini.Visible = false
+                mini.Rotation = 0
                 mini.Position = UDim2.new(0.5, 0, 0, self.TopOffset)
                 self.MinibarScale.Scale = self.CurrentScale
                 self.Root.Visible = false
@@ -733,6 +677,7 @@ function RequiemUI:Show()
     self:_burst(C.purple)
     if self.MinibarRoot then
         self.MinibarRoot.Visible = false
+        self.MinibarRoot.Rotation = 0
         self.MinibarRoot.Position = UDim2.new(0.5, 0, 0, self.TopOffset)
         self.MinibarScale.Scale = self.CurrentScale
     end
@@ -756,14 +701,13 @@ function RequiemUI:Toggle()
     end
 end
 
--- 加载器
 function RequiemUI:_showLoading()
     local root = self.Root
     local ov = create("TextButton", {
         Name = "LoadingOverlay", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.void,
         AutoButtonColor = false, Text = "", BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 60,
     }, root)
-    corner(ov, 18)
+    corner(ov, 24)
     self.LoadingOverlay = ov
     gradient(ov, { Color3.fromRGB(30, 16, 44), Color3.fromRGB(6, 4, 10), Color3.fromRGB(36, 8, 22) }, 55)
 
@@ -773,7 +717,7 @@ function RequiemUI:_showLoading()
         Rotation = 90,
     }, vig)
 
-    for i = 1, 18 do
+    for i = 1, 12 do
         local s = math.random(2, 4)
         local x = math.random() * 0.94 + 0.03
         local p = create("Frame", {
@@ -841,7 +785,7 @@ function RequiemUI:_showLoading()
         AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(78, 78),
         BackgroundColor3 = Color3.fromRGB(18, 11, 27), BackgroundTransparency = 0.15, Rotation = 45, ZIndex = 65,
     }, sigil)
-    corner(outer, 12)
+    corner(outer, 14)
     gradient(outer, { Color3.fromRGB(38, 21, 58), Color3.fromRGB(12, 8, 18) }, 135)
     local outerStroke = stroke(outer, C.purple, 0.1, 1.5)
     create("UIGradient", {
@@ -851,13 +795,13 @@ function RequiemUI:_showLoading()
         AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(42, 42),
         BackgroundTransparency = 1, Rotation = 20, ZIndex = 66,
     }, sigil)
-    corner(inner, 7)
+    corner(inner, 9)
     stroke(inner, C.blood, 0.5, 1)
     local core = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(13, 13),
         BackgroundColor3 = C.purpleLight, BorderSizePixel = 0, Rotation = 45, ZIndex = 67,
     }, sigil)
-    corner(core, 3)
+    corner(core, 4)
     gradient(core, { C.purpleLight, C.bloodLight })
     stroke(core, C.bloodLight, 0.2, 3)
     task.spawn(function()
@@ -901,12 +845,11 @@ function RequiemUI:_showLoading()
             BorderSizePixel = 0, ZIndex = 66,
         }, holder)
         gradient(letter, { C.purpleLight, C.bloodLight }, 90)
-        task.spawn(function()
-            task.wait(0.14 + i * 0.045)
-            if letter.Parent then
-                tween(letter, 0.4, { TextTransparency = 0, Position = UDim2.fromOffset(x, 0) }, Enum.EasingStyle.Back)
-            end
-        end)
+        local delay = 0.14 + i * 0.045
+        TweenService:Create(letter, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, delay), {
+            TextTransparency = 0,
+            Position = UDim2.fromOffset(x, 0)
+        }):Play()
     end
     local under = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.625), Size = UDim2.fromOffset(0, 1),
@@ -997,6 +940,7 @@ function RequiemUI:_showLoading()
         local veil = create("Frame", {
             Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.void, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 100,
         }, ov)
+        corner(veil, 24)
         tween(veil, 0.22, { BackgroundTransparency = 0 })
         task.wait(0.24)
         if ov.Parent then ov:Destroy() end
@@ -1004,6 +948,7 @@ function RequiemUI:_showLoading()
             Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(206, 172, 255),
             BackgroundTransparency = 0.98, BorderSizePixel = 0, ZIndex = 100,
         }, self.Gui)
+        corner(flash, 24)
         tween(flash, 0.1, { BackgroundTransparency = 0.55 })
         task.wait(0.12)
         local base = self.CurrentScale
@@ -1017,7 +962,6 @@ function RequiemUI:_showLoading()
     end)
 end
 
--- Tab 与组件
 local GLYPHS = { "◈", "✦", "➜", "⚙", "☾", "✧" }
 
 function RequiemUI:CreateWindow()
@@ -1031,13 +975,13 @@ function RequiemUI:CreateTab(name)
         AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(23, 17, 32),
         Size = UDim2.new(1, 0, 0, 42), BorderSizePixel = 0,
     }, self.Sidebar)
-    corner(btn, 9)
+    corner(btn, 10)
     local bs = stroke(btn, C.border, 0.62, 1)
     local glow = create("Frame", {
         Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.purple, BackgroundTransparency = 1,
         BorderSizePixel = 0, ZIndex = 1,
     }, btn)
-    corner(glow, 9)
+    corner(glow, 10)
     gradient(glow, { Color3.fromRGB(70, 38, 104), Color3.fromRGB(30, 14, 30) }, 20, NumberSequence.new({
         NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.65),
     }))
