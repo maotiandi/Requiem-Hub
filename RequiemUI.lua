@@ -7,6 +7,9 @@ local InputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
+local oldGui = PlayerGui:FindFirstChild("RequiemUI")
+if oldGui then oldGui:Destroy() end
+
 local C = {
     void = Color3.fromRGB(3, 2, 6), bg = Color3.fromRGB(11, 8, 16), surface = Color3.fromRGB(18, 13, 26),
     surface2 = Color3.fromRGB(27, 20, 38), hover = Color3.fromRGB(41, 30, 56), active = Color3.fromRGB(53, 38, 72),
@@ -170,19 +173,15 @@ function RequiemUI.new(config)
     tagLbl.Position = UDim2.fromOffset(1, 42)
     tagLbl.Size = UDim2.new(1, 0, 0, 14)
     
-    local rightBox = create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -100, 0, 0), Size = UDim2.new(0.4, 0, 1, 0), ZIndex = 6 }, top)
-    local timeLbl = label(rightBox, "START: --:--:--", 9, C.muted, true)
-    timeLbl.AnchorPoint = Vector2.new(1, 0)
-    timeLbl.Position = UDim2.new(1, 0, 0, 16)
+    local timerBox = create("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(240, 0), Size = UDim2.new(0.2, 0, 1, 0), ZIndex = 6 }, top)
+    local timeLbl = label(timerBox, "START: --:--:--", 9, C.muted, true)
+    timeLbl.Position = UDim2.fromOffset(0, 22)
     timeLbl.Size = UDim2.new(1, 0, 0, 14)
-    timeLbl.TextXAlignment = Enum.TextXAlignment.Right
-    local runLbl = label(rightBox, "RUN: 00:00:00", 9, C.muted, true)
-    runLbl.AnchorPoint = Vector2.new(1, 0)
-    runLbl.Position = UDim2.new(1, 0, 0, 34)
+    local runLbl = label(timerBox, "RUN: 00:00:00", 9, C.muted, true)
+    runLbl.Position = UDim2.fromOffset(0, 38)
     runLbl.Size = UDim2.new(1, 0, 0, 14)
-    runLbl.TextXAlignment = Enum.TextXAlignment.Right
 
-    local chip = create("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -100, 0.5, 0), Size = UDim2.fromOffset(90, 22), BackgroundColor3 = Color3.fromRGB(22, 14, 26), BorderSizePixel = 0, ZIndex = 6 }, top)
+    local chip = create("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -100, 0.5, 0), Size = UDim2.fromOffset(110, 22), BackgroundColor3 = Color3.fromRGB(22, 14, 26), BorderSizePixel = 0, ZIndex = 6 }, top)
     corner(chip, 11)
     stroke(chip, C.blood, 0.62, 1)
     local dot = create("Frame", { Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = C.blood, BorderSizePixel = 0, ZIndex = 7 }, chip)
@@ -216,6 +215,9 @@ function RequiemUI.new(config)
 
     local sideWrap = create("Frame", { Position = UDim2.fromOffset(0, 72), Size = UDim2.new(0, 172, 1, -72), BackgroundColor3 = Color3.fromRGB(13, 9, 19), BorderSizePixel = 0, ZIndex = 4 }, root)
     gradient(sideWrap, { Color3.fromRGB(20, 14, 28), Color3.fromRGB(9, 7, 14) }, 90)
+    local sideLine = create("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.purple, BorderSizePixel = 0, ZIndex = 5 }, sideWrap)
+    gradient(sideLine, { C.purple, C.blood, C.purple }, 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.5, 0.1), NumberSequenceKeypoint.new(1, 0.7) }))
+    
     local sidebar = create("ScrollingFrame", { Name = "Sidebar", Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 1, -12), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = C.purple, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 5 }, sideWrap)
     padding(sidebar, 12, 10, 4, 8)
     list(sidebar, 7)
@@ -451,7 +453,7 @@ function RequiemUI:_showLoading()
     local vig = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 61 }, ov)
     create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(1, 0.25) }), Rotation = 90 }, vig)
 
-    for i = 1, 30 do
+    for i = 1, 40 do
         local s = math.random(2, 4)
         local x = math.random() * 0.96 + 0.02
         local p = create("Frame", { Size = UDim2.fromOffset(s, s), Position = UDim2.fromScale(x, 1.05), BackgroundColor3 = i % 4 == 0 and C.blood or C.purpleLight, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 62 }, ov)
@@ -482,12 +484,51 @@ function RequiemUI:_showLoading()
     end)
 
     local sigil = create("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.35), Size = UDim2.fromOffset(150, 150), BackgroundTransparency = 1, ZIndex = 64 }, ov)
+    local shock = create("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(90, 90), BackgroundTransparency = 1, ZIndex = 64 }, sigil)
+    corner(shock, 999)
+    local shockStroke = stroke(shock, C.purple, 0.4, 1)
+    task.spawn(function()
+        while shock.Parent and not self.Destroyed do
+            shock.Size = UDim2.fromOffset(86, 86)
+            shockStroke.Transparency = 0.2
+            tween(shock, 1.8, { Size = UDim2.fromOffset(240, 240) }, Enum.EasingStyle.Quad)
+            tween(shockStroke, 1.8, { Transparency = 1 })
+            task.wait(1.8)
+        end
+    end)
+    local ring = create("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(126, 126), BackgroundTransparency = 1, ZIndex = 65 }, sigil)
+    corner(ring, 999)
+    stroke(ring, C.purple, 0.45, 1)
     local outer = create("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(78, 78), BackgroundColor3 = Color3.fromRGB(18, 11, 27), BackgroundTransparency = 0.15, Rotation = 45, ZIndex = 65 }, sigil)
     corner(outer, 14)
     gradient(outer, { Color3.fromRGB(38, 21, 58), Color3.fromRGB(12, 8, 18) }, 135)
     local outerStroke = stroke(outer, C.purple, 0.1, 1.5)
     create("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.purpleLight), ColorSequenceKeypoint.new(0.5, C.blood), ColorSequenceKeypoint.new(1, C.purple) }) }, outerStroke)
-    
+    local inner = create("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(42, 42), BackgroundTransparency = 1, Rotation = 20, ZIndex = 66 }, sigil)
+    corner(inner, 9)
+    stroke(inner, C.blood, 0.5, 1)
+    local core = create("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = C.purpleLight, BorderSizePixel = 0, Rotation = 45, ZIndex = 67 }, sigil)
+    corner(core, 4)
+    gradient(core, { C.purpleLight, C.bloodLight })
+    stroke(core, C.bloodLight, 0.2, 3)
+    task.spawn(function()
+        while sigil.Parent and not self.Destroyed do
+            outer.Rotation = 45
+            inner.Rotation = 20
+            tween(outer, 6.4, { Rotation = 225 }, Enum.EasingStyle.Linear)
+            tween(inner, 6.4, { Rotation = -340 }, Enum.EasingStyle.Linear)
+            task.wait(6.4)
+        end
+    end)
+    task.spawn(function()
+        while core.Parent and not self.Destroyed do
+            tween(core, 0.9, { BackgroundColor3 = C.blood, Size = UDim2.fromOffset(9, 9) })
+            task.wait(0.9)
+            tween(core, 0.9, { BackgroundColor3 = C.purpleLight, Size = UDim2.fromOffset(13, 13) })
+            task.wait(0.9)
+        end
+    end)
+
     local titleLbl = create("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.58), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Text = string.upper(self.Title), TextColor3 = C.text, TextSize = 28, Font = FONT_BLACK, TextTransparency = 1, BorderSizePixel = 0, ZIndex = 66 }, ov)
     gradient(titleLbl, { C.purpleLight, C.bloodLight }, 90)
     TweenService:Create(titleLbl, TweenInfo.new(0.8, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
